@@ -92,20 +92,6 @@ cd vaccine && make && ./vaccine "http://localhost/test.php?id=1"
 
 ---
 
-## ⚠️ Legal Disclaimer
-
-**EDUCATIONAL PURPOSES ONLY**
-
-These tools are designed for learning cybersecurity concepts in controlled environments:
-- ✅ Use on your own networks and systems
-- ✅ Test against authorized vulnerability labs (DVWA, bWAPP, local Docker)
-- ❌ Never use against unauthorized targets
-- ❌ Do not deploy in production environments
-
-All projects follow responsible disclosure and ethical hacking principles.
-
----
-
 ## 🏗️ Repository Structure
 
 ```
@@ -119,16 +105,3 @@ cybersecurity-piscine/
 ├── vaccine/         # SQL injection scanner (Rust)
 └── README.md        # This file
 ```
-
----
-
-## 📝 Notes
-
-- Each subfolder contains its own detailed README with setup instructions
-- Projects follow strict coding standards and restrictions
-- Bug fixes applied: ARP frame correctness, buffer overflow protections, encryption security
-- All projects compile and run without warnings
-
----
-
-
