@@ -222,3 +222,7 @@ data/
 *.hex
 *.txt
 tests.py
+
+# Build output
+/ft_otp/ft_otp
+/vaccine/vaccine
