@@ -44,3 +44,8 @@ python3 test.py
 | `-v`, `--version`             | Afficher la version                                    |
 
 `python3 test.py --clean` supprime `$HOME/infection` et tout son contenu. `make fclean` supprime les fichiers objets et le binaire.
+
+## À faire
+
+- `src/Cipher.cpp:33`, `:139` : la clé donnée en ligne de commande est ignorée. Les lignes 50 et 150 utilisent un mot de passe fixe, donc n'importe quelle clé de 16 caractères ou plus déchiffre les fichiers.
+- `src/Cipher.cpp:121-135` : l'écriture n'est pas vérifiée avant la suppression du fichier d'origine.

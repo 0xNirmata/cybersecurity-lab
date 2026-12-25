@@ -47,3 +47,8 @@ make down    # stop the lab
 ```
 
 `make run` prints `[FTP] STOR upload_test.txt` and `[FTP] RETR hello.txt` when `make test` runs. The client container installs `lftp` when it starts, so `make test` needs that step to be finished.
+
+## To do
+
+- `src/signals.c:16`: only SIGINT restores the ARP tables. After a `kill`, the targets stay poisoned.
+- `src/parsing.c:148-182`: the first network interface found is used, which can be the wrong one on a machine with several networks.

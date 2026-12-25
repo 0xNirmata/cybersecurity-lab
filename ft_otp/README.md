@@ -41,3 +41,7 @@ oathtool --totp "$(cat key.hex)"
 The second command creates a random 32-byte key written as 64 hexadecimal characters. `-g` stores it encrypted in `ft_otp.key`, and `-k` prints the current code when decryption succeeds. `oathtool` computes a code from the same key, for comparison.
 
 `make debug` rebuilds with AddressSanitizer and UndefinedBehaviorSanitizer. `make fclean` removes the `build/` directory and the binary.
+
+## To do
+
+- `src/storage.c:22-23`: `EVP_Digest` is called with a `NULL` algorithm, so the AES key is never computed and `-k` cannot decrypt the stored key. It should receive SHA-256.
