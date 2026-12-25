@@ -22,7 +22,7 @@ Ce sont des projets de la piscine cybersécurité de 42. Chaque répertoire est 
 
 **`ft_onion`** (Docker). Un conteneur exécute Nginx, un serveur SSH sur le port 4242 et Tor. Tor publie les deux comme service onion et aucun port n'est publié sur la machine hôte. SSH n'accepte qu'une clé publique, pour l'utilisateur `ghost`.
 
-**`vaccine`** (Rust). Un scanner d'injection SQL inachevé. Le programme affiche ses arguments et n'envoie aucune requête. Voir [vaccine/README.fr.md](vaccine/README.fr.md).
+**`vaccine`** (ébauche en Rust, à réécrire en C ou en C++). Un scanner d'injection SQL inachevé. Le programme affiche ses arguments et n'envoie aucune requête. Voir [vaccine/README.fr.md](vaccine/README.fr.md).
 
 ## Dépendances
 

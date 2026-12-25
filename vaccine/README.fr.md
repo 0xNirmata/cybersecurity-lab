@@ -2,11 +2,11 @@
 
 [English](README.md) | Français
 
-Un scanner d'injection SQL en Rust, inachevé : aujourd'hui il affiche les arguments de sa ligne de commande.
+Un scanner d'injection SQL inachevé. L'ébauche actuelle est en Rust et affiche les arguments de sa ligne de commande.
 
 ## Contexte
 
-C'est un projet de la piscine cybersécurité de 42.
+C'est un projet de la piscine cybersécurité de 42. Il sera réécrit en C ou en C++ ; le langage n'est pas encore choisi.
 
 ## Fonctionnement
 

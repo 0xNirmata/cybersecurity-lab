@@ -22,7 +22,7 @@ These are projects from the 42 cybersecurity piscine. Each directory is independ
 
 **`ft_onion`** (Docker). One container runs Nginx, an SSH server on port 4242 and Tor. Tor publishes both as an onion service and no port is published on the host. SSH accepts only a public key, for the user `ghost`.
 
-**`vaccine`** (Rust). An unfinished SQL injection scanner. The program prints its arguments and sends no request. See [vaccine/README.md](vaccine/README.md).
+**`vaccine`** (Rust draft, to be rewritten in C or C++). An unfinished SQL injection scanner. The program prints its arguments and sends no request. See [vaccine/README.md](vaccine/README.md).
 
 ## Dependencies
 

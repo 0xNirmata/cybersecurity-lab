@@ -2,11 +2,11 @@
 
 English | [Français](README.fr.md)
 
-An unfinished SQL injection scanner written in Rust: today it prints its command-line arguments.
+An unfinished SQL injection scanner. The current draft is in Rust and prints its command-line arguments.
 
 ## Context
 
-This is a project from the 42 cybersecurity piscine.
+This is a project from the 42 cybersecurity piscine. It will be rewritten in C or C++; the language is not chosen yet.
 
 ## How it works
 
