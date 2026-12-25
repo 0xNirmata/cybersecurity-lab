@@ -226,3 +226,6 @@ tests.py
 # Build output
 /ft_otp/ft_otp
 /vaccine/vaccine
+
+# Key file written by ft_otp -g
+/ft_otp/ft_otp.key
