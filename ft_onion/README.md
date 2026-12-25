@@ -1,73 +1,55 @@
-# ft_onion — Tor Hidden Service
+# ft_onion
 
-A Nginx web server and SSH daemon accessible **only** through Tor as a v3 .onion service. Zero exposed ports on the host network.
+English | [Français](README.fr.md)
 
----
+A static web page and an SSH server, published as a Tor v3 onion service from one Docker container.
 
-## Architecture
+## Context
 
-Three daemons run inside a single Docker container:
+This is a project from the 42 cybersecurity piscine.
 
-1. **Nginx**: Serves static HTML on `127.0.0.1:80`
-2. **Tor**: Creates v3 hidden service, forwards .onion traffic to localhost
-3. **OpenSSH**: Listens on port `4242` for admin access
+## How it works
 
-**Key principle**: Nothing is exposed to the host. Tor makes outbound connections only — no firewall rules needed.
+The image is based on Debian bookworm, and its entry script starts three daemons:
 
----
+- Nginx serves the page on `127.0.0.1:80` inside the container.
+- OpenSSH listens on port 4242. It accepts public key authentication only, for the user `ghost`, and refuses root logins.
+- Tor runs as `debian-tor` and forwards ports 80 and 4242 of the onion address to these two servers.
 
-## Quick Start
+The Compose file publishes no port on the host. Nginx is bound to the loopback address, while SSH listens on all interfaces of the container, so it also answers on the Docker network. The onion service keys are kept in the `onion_keys` volume, so the address stays the same until that volume is removed.
 
-```bash
-# Build and start
-docker compose up --build
+## Dependencies
 
-# Get your .onion address
-docker compose exec onion cat /var/lib/tor/hidden_service/hostname
-```
+- Docker with Docker Compose
+- `make`
+- Tor Browser, or `tor`, `torsocks`, `curl` and an SSH client
 
-Visit the address in Tor Browser, or use:
-```bash
-# Test via CLI
-torsocks curl http://your-address.onion
+## Build and usage
 
-# SSH access over Tor
-torsocks ssh -p 4242 user@your-address.onion
-```
-
----
-
-## Files
-
-```
-ft_onion/
-├── Dockerfile              # Container setup
-├── docker-compose.yml      # Service orchestration
-├── srcs/
-│   ├── index.html          # Static page content
-│   ├── nginx.conf          # Web server config (localhost only)
-│   ├── sshd_config         # SSH hardened config (port 4242)
-│   └── torrc               # Hidden service definition
-├── tools/
-│   └── entrypoint.sh       # Startup script
-└── README.md
-```
-
----
-
-## Security Features
-
-- No ports published to host network
-- SSH key-only authentication (passwords disabled)
-- Root login disabled
-- Non-standard SSH port (4242)
-- Onion private keys excluded from git
-
----
-
-## Cleanup
+SSH access uses the key pair matching `srcs/id_ed25519.pub`. To use your own, generate one before building; this replaces the public key, and Git ignores the private key.
 
 ```bash
-docker compose down        # Stop containers
-docker compose down -v     # Remove volumes (regenerates onion keys)
+ssh-keygen -t ed25519 -f srcs/id_ed25519
+```
+
+```bash
+make          # build, start in the background, print the onion address
+make onion    # print the address again
+make status   # list the listening sockets in the container
+make logs     # follow the output of the container
+```
+
+`make` hides the output of Docker Compose; run `docker compose up --build` to see it. If `make` prints `not ready yet` instead of the address, run `make onion` a few seconds later. Open the address in Tor Browser, or connect from a terminal:
+
+```bash
+ONION=your-address.onion
+torsocks curl "http://$ONION"
+torsocks ssh -i srcs/id_ed25519 -p 4242 "ghost@$ONION"
+```
+
+```bash
+make down     # stop the container, keep the address
+make clean    # also remove the volume: the next start gets a new address
+make fclean   # also remove the image
+make re       # fclean, then build and start again
 ```

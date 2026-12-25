@@ -1,160 +1,49 @@
-# inquisitor — ARP Poisoning MITM Tool
+# inquisitor
 
-A network attack tool that performs man-in-the-middle attacks via ARP cache poisoning, sniffing FTP traffic to extract filenames in real-time.
+English | [Français](README.fr.md)
 
----
+A C program that places itself between two hosts of a local network by ARP poisoning and prints the names of the files they transfer over FTP.
 
-## Overview
+## Context
 
-`inquisitor` intercepts traffic between two hosts on a LAN by poisoning their ARP caches. While the attack runs, it monitors the FTP control channel and displays file transfer names. On exit (Ctrl+C), it automatically restores the victims' ARP tables.
+This is a project from the 42 cybersecurity piscine. Run it only on a network you own or are allowed to test.
 
-**Core components:**
-- Argument parsing & validation (IPv4, MAC addresses)
-- Network interface discovery
-- Full-duplex ARP poisoning (bidirectional)
-- ARP table restoration on cleanup
-- libpcap-based packet sniffing
-- FTP protocol filtering (port 21)
+## How it works
 
----
+The program takes the IPv4 and MAC addresses of two hosts. It uses the first network interface with an IPv4 address that is not the loopback.
 
-## Usage
+1. **ARP poisoning.** Every second it sends a forged ARP reply to each host through a raw `AF_PACKET` socket. Each reply binds the IP address of the other host to the MAC address of the attacking machine.
+2. **Sniffing.** A second thread captures `tcp port 21` with libpcap. It skips the Ethernet, IP and TCP headers, splits the payload into lines and prints the `STOR` and `RETR` commands. With `-v` it prints every non-empty line of the FTP control channel.
+3. **Restore.** On Ctrl+C it sends each host five ARP replies with the real MAC address of the other one, then exits.
 
-```bash
-./inquisitor <IP-src> <MAC-src> <IP-target> <MAC-target> [-v]
+The program does not forward packets itself. IP forwarding must be enabled in the kernel of the attacking machine; the Docker lab sets it.
+
+## Dependencies
+
+- Linux
+- A C compiler available as `cc`
+- `make`
+- libpcap with its headers (`libpcap-dev` on Debian)
+- POSIX threads
+- Root privileges to run the program
+- Docker with Compose, for the lab
+
+## Build and usage
+
+```sh
+make
+sudo ./inquisitor <IP-src> <MAC-src> <IP-target> <MAC-target> [-v]
 ```
 
-| Argument | Description |
-|----------|-------------|
-| `IP-src` | First victim IP (e.g., FTP server) |
-| `MAC-src` | First victim MAC address |
-| `IP-target` | Second victim IP (e.g., FTP client) |
-| `MAC-target` | Second victim MAC address |
-| `-v` | Verbose mode (shows all FTP traffic) |
+`-v` must be the last argument. `make fclean` removes the build output and the executable.
 
-**Requires root privileges** for raw socket access (`AF_PACKET`).
+The Docker lab starts an FTP server (`192.168.0.2`), a client (`192.168.0.3`) and an attacker container on one bridge network:
 
----
-
-## Docker Lab (Recommended)
-
-Safe, isolated testing environment with pre-configured clients and servers:
-
-```bash
-# Start lab + compile inside attacker container
-make up
-
-# Terminal 1: Launch attack
-make run
-
-# Terminal 2: Trigger FTP transfers
-make test
-
-# Stop lab
-make down
+```sh
+make up      # start the lab and build inquisitor in the attacker container
+make run     # first terminal: run inquisitor between the server and the client
+make test    # second terminal: upload one file and download another from the client
+make down    # stop the lab
 ```
 
-**Lab topology:**
-- Server (192.168.0.2): vsftpd FTP server with test files
-- Client (192.168.0.3): FTP client for testing
-- Attacker (192.168.0.4): Runs `inquisitor`
-
----
-
-## How It Works
-
-### 1. ARP Poisoning Loop
-Sends forged ARP replies every second:
-```
-To Client: "SERVER_IP is at ATTACKER_MAC"
-To Server: "CLIENT_IP is at ATTACKER_MAC"
-```
-Both victims route traffic through the attacker.
-
-### 2. FTP Sniffing
-Captures packets on port 21, parses FTP commands:
-- Shows `STOR filename` (uploads)
-- Shows `RETR filename` (downloads)
-- Verbose mode shows `USER`, `PASS`, etc.
-
-### 3. Cleanup
-On SIGINT (Ctrl+C), sends legitimate ARP replies to restore correct mappings before exiting.
-
----
-
-## Makefile Targets
-
-```bash
-make          # Local build (needs libpcap-dev)
-make debug    # Build with sanitizers
-make up       # Start Docker lab
-make run      # Launch attack in lab
-make test     # FTP upload/download test
-make down     # Stop lab
-make logs     # View container logs
-```
-
----
-
-## Project Structure
-
-```
-inquisitor/
-├── Makefile              # Build + Docker orchestration
-├── docker-compose.yml    # 3-container lab setup
-├── attacker/
-│   └── Dockerfile        # Attacker environment
-├── data/                 # FTP server files
-├── libft/                # extended C library (string, memory, printf)
-├── include/
-│   ├── inquisitor.h      # Config struct
-│   ├── parsing.h         # Argument validation
-│   ├── poisoning.h       # ARP frame building
-│   ├── sniffing.h        # PCAP interface
-│   ├── signals.h         # Signal handling
-│   └── utils.h           # Error/cleanup helpers
-├── src/
-│   ├── main.c            # Main: parse → poison loop → restore
-│   ├── parsing.c         # Args, IPv4/MAC validation, interface discovery
-│   ├── poisoning.c       # ARP frames, raw injection, restoration
-│   ├── signals.c         # SIGINT handler
-│   ├── sniffing.c        # FTP packet capture
-│   └── utils.c           # Error handling, resource cleanup
-└── tests/                # Python test suite for validation
-```
-
----
-
-## Bug Fixes Applied
-
-1. **send_arp_frame()**: Fixed destination MAC to use frame's `eth.dst_mac` instead of hardcoded config value (enables bidirectional poisoning)
-2. **restore_arp()**: Corrected ARP sender MAC assignments to properly restore victim IP→MAC mappings
-3. **Missing include**: Added `<string.h>` for `memcpy()`
-
----
-
-## Files Submitted
-
-| File | Purpose |
-|------|---------|
-| `main.c` | Entry point, main poisoning loop |
-| `parsing.c` | Argument parsing and validation |
-| `poisoning.c` | ARP frame construction and injection |
-| `sniffing.c` | FTP traffic monitoring |
-| `signals.c` | Graceful shutdown handler |
-| `utils.c` | Error handling utilities |
-
-Supporting files (libft, Docker, tests) included for reproducibility.
-
----
-
-## ⚠️ Legal Disclaimer
-
-**EDUCATIONAL USE ONLY**. Test exclusively on:
-- ✅ Your own network
-- ✅ Authorized labs (this Docker environment)
-- ❌ Never against unauthorized networks
-
----
-
-
+`make run` prints `[FTP] STOR upload_test.txt` and `[FTP] RETR hello.txt` when `make test` runs. The client container installs `lftp` when it starts, so `make test` needs that step to be finished.

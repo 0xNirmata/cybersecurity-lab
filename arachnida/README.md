@@ -1,77 +1,48 @@
-# arachnida — Web Scraping & Metadata Analysis
+# arachnida
 
-Python-based cybersecurity exercises covering HTTP crawling and image metadata extraction.
+English | [Français](README.fr.md)
 
----
+Two Python scripts: `spider.py` downloads the images of a website and `scorpion.py` prints the metadata of image files.
 
-## Projects
+## Context
 
-### ex00: spider.py
-Recursive web crawler that downloads images from websites while respecting domain boundaries.
+This is a project from the 42 cybersecurity piscine.
 
-**Features:**
-- Extracts all `<img>` tags from HTML pages
-- Recursive mode with configurable depth limit
-- Stays within the same domain
-- Deduplicates URLs and handles fragments
-- Atomic file writes prevent corruption
-- Filters by image extension AND Content-Type header
+## How it works
 
-**Usage:**
-```bash
-python3 ex00/spider.py [-rlp] URL
-# -r: recursive mode
-# -l N: max depth (default 5)
-# -p PATH: output directory (default ./data/)
-```
+`spider.py` crawls depth-first from the given URL. On each page it downloads the files named by the `src` of the `<img>` tags, then follows the `<a>` links that stay on the same host. URL fragments are removed and a visited set prevents crawling the same page twice.
 
-### ex01: scorpion.py
-EXIF metadata reader revealing hidden information in images.
+An image is kept when the path of its URL ends in `.jpg`, `.jpeg`, `.png`, `.gif` or `.bmp`, in any letter case, and the server answers with an `image/` content type. Its name starts with 8 characters of the MD5 of its URL, which separates files that share a name. It is written to a temporary file, then renamed.
 
-**Features:**
-- Reads filesystem metadata (size, timestamps)
-- Extracts and displays EXIF data (camera, GPS, dates)
-- Handles multiple image files
-- Clean box-formatted output
+`scorpion.py` accepts the same extensions and skips other files without a message. For each image it prints the size and dates given by the file system, then the top-level EXIF tags read with Pillow. The Exif and GPS sub-directories are not decoded: `ExifOffset` and `GPSInfo` appear as numbers.
 
-**Usage:**
-```bash
-python3 ex01/scorpion.py IMAGE1.jpg IMAGE2.png ...
-```
+## Dependencies
 
----
+- Python 3
+- `requests`
+- `beautifulsoup4`
+- `Pillow`
 
-## Setup
+## Build and usage
+
+There is nothing to build. From the `arachnida` directory:
 
 ```bash
-cd arachnida
 python3 -m venv .venv
 source .venv/bin/activate
 pip install requests beautifulsoup4 Pillow
+
+python3 ex00/spider.py -r -l 1 https://example.com
+python3 ex00/spider.py -r -l 3 -p ./images https://example.com
+python3 ex01/scorpion.py photo.jpg logo.png
 ```
 
----
+The first `spider.py` command saves the images of the start page in `./data/`. The second also reaches pages at most two links away and saves into `./images`. The last command prints one block of metadata per image.
 
-## Security Note
+| Option    | Effect                                                                       |
+| --------- | ---------------------------------------------------------------------------- |
+| `-r`      | enables the crawl; without it `spider.py` downloads nothing                  |
+| `-l N`    | number of page levels, start page included (default 5); must come after `-r` |
+| `-p PATH` | output directory (default `./data/`)                                         |
 
-EXIF data can reveal sensitive information:
-- Exact GPS coordinates
-- Camera model and settings
-- Creation/modification dates
-- Software used for editing
-
-This makes metadata analysis crucial for OSINT (Open Source Intelligence) operations.
-
----
-
-## Files
-
-```
-arachnida/
-├── ex00/
-│   └── spider.py      # Web crawler
-├── ex01/
-│   └── scorpion.py    # EXIF reader
-├── .gitignore
-└── README.md          # This file
-```
+Write each option separately (`-rl` is rejected) and put the URL last.

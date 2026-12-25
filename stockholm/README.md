@@ -1,132 +1,46 @@
-# stockholm — Ransomware Simulation
+# stockholm
 
-A WannCry-inspired ransomware simulation for educational purposes. Encrypts files in `~/infection` using AES-256-CBC, fully reversible with the correct key.
+English | [Français](README.fr.md)
 
----
+A C++ program that encrypts and decrypts the files of `$HOME/infection`, modelled on the file-encryption step of the WannaCry ransomware.
 
-## Features
+## Context
 
-- **AES-256-CBC encryption**: OpenSSL-based with random IV per file
-- **WannCry extensions**: Targets same file types as original ransomware
-- **Atomic operations**: Temp files + rename prevent corruption
-- **Idempotent**: Already encrypted files (`.ft`) are skipped
-- **Full decryption**: `--reverse` mode restores all files
+This is a project from the 42 cybersecurity piscine. The program rewrites files and removes the originals: run it only on copies, in a disposable machine or account.
 
----
+## How it works
 
-## Usage
+The program walks `$HOME/infection` and its subdirectories. It selects the regular files whose extension is in the WannaCry list of `include/extensions.hpp`; the comparison is case-sensitive.
 
-```bash
-# Encrypt files in ~/infection
-./stockholm mykey123
+Each file is encrypted with AES-256-CBC through OpenSSL, with a random 16-byte IV. The IV and the ciphertext are written to a temporary file, which is renamed to the original name plus `.ft`. The original is then removed.
 
-# Decrypt files  
-./stockholm --reverse mykey123
+With `--reverse`, the program takes the `.ft` files, reads the IV from the first 16 bytes, decrypts, and restores the original name.
 
-# Silent mode (no progress output)
-./stockholm --silent mykey123
+The AES key is the SHA-256 of a string compiled into the program. The key argument is only checked for length (16 characters or more), so it does not change the encryption: any argument that long decrypts the files.
 
-# Help and version
-./stockholm --help
-./stockholm --version
-```
+## Dependencies
 
-**Key requirements:** Minimum 16 characters.
+- C++17 compiler
+- `make`
+- OpenSSL development files
+- Python 3 (for `test.py`, which creates a sample folder)
 
----
-
-## Build
+## Build and usage
 
 ```bash
-cd stockholm
-mkdir -p build && cd build
-cmake ..
 make
+python3 test.py
+./stockholm 0123456789abcdef
+./stockholm --reverse 0123456789abcdef
 ```
 
-**Dependencies:** C++17 compiler, OpenSSL dev libraries
+`python3 test.py` fills `$HOME/infection` with sample files; it changes nothing if the folder already exists. The first `./stockholm` command encrypts the targeted files, the second restores them.
 
----
+| Option                        | Effect                                            |
+| ----------------------------- | ------------------------------------------------- |
+| `-r <key>`, `--reverse <key>` | Decrypt; the key must come right after the option |
+| `-s`, `--silent`              | Do not print the file names                       |
+| `-h`, `--help`                | Print the usage line                              |
+| `-v`, `--version`             | Print the version                                 |
 
-## How It Works
-
-### Encryption Mode
-1. Recursively scans `~/infection` for target extensions
-2. Skips already `.ft` files (idempotency)
-3. Encrypts each file with random IV + AES-256-CBC
-4. Writes to `.tmp`, renames to `.ft`, removes original
-
-### Decryption Mode  
-1. Finds all `.ft` files in `~/infection`
-2. Reads IV from file header (first 16 bytes)
-3. Decrypts with same key derivation
-4. Restores original filename, removes `.ft`
-
----
-
-## Security Features
-
-- **Random IV**: Each encryption produces different ciphertext
-- **Key derivation**: SHA-256 hash of embedded password (educational limitation)
-- **Atomic writes**: No partial files on interruption
-- **Memory clearing**: `memset()` zeroizes keys after use
-
-**Note:** The embedded key is a known weakness. Production systems use PBKDF2 with user passwords.
-
----
-
-## Test Setup
-
-```bash
-# Create test directory
-mkdir -p ~/infection
-
-# Add test files
-echo "secret data" > ~/infection/test.txt
-cp stockholm/test.py ~/infection/
-
-# Encrypt
-./stockholm mykey123
-ls ~/infection/  # Shows .ft files only
-
-# Decrypt
-./stockholm --reverse mykey123
-ls ~/infection/  # Original files restored
-```
-
----
-
-## Files
-
-```
-stockholm/
-├── include/
-│   ├── Cipher.hpp        # Encryption class
-│   ├── Discovering.hpp   # File scanner
-│   ├── Parser.hpp        # Argument parser
-│   ├── Utils.hpp         # Common utilities
-│   └── extensions.hpp    # WannCry file list
-├── src/
-│   ├── main.cpp          # Entry point
-│   ├── Cipher.cpp        # AES encrypt/decrypt impl
-│   ├── Discovering.cpp   # Recursive file scanning
-│   ├── Parser.cpp        # CLI argument handling
-│   └── Utils.cpp         # Helper functions
-├── test.py               # Test setup script
-└── README.md            # This file
-```
-
----
-
-## ⚠️ Legal Disclaimer
-
-**STRICTLY EDUCATIONAL**. Use only in:
-- ✅ Your own controlled environment
-- ✅ Authorized training scenarios
-- ❌ Never on production systems or other people's files
-
-This is a simulation for learning cryptographic concepts and malware behavior analysis.
-
----
-
-
+`python3 test.py --clean` deletes `$HOME/infection` and everything in it. `make fclean` removes the object files and the binary.

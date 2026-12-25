@@ -1,64 +1,50 @@
-# rev — Reverse Engineering Challenges
+# rev
 
-Buffer overflow protection exercises teaching stack safety, input validation, and secure coding practices.
+English | [Français](README.fr.md)
 
----
+A reverse engineering exercise in three levels: Linux binaries that ask for a key, which has to be found by analysing them.
 
-## Challenges
+## Context
 
-### easy (source.c)
-Simple string validation with buffer overflow prevention.
+This is a project from the 42 cybersecurity piscine.
 
-**Goal**: Find the correct key (`__stack_check`) without overflowing the 64-byte buffer.
+## How it works
 
-**Security lesson**: Using `scanf("%63s", buff)` limits input to prevent overflow on a 64-byte array.
+Each level is one ELF executable. It prompts for a key, then prints `Good job.` or `Nope.`
 
-### medium (source.c)
-Complex validation requiring careful parsing of hex-encoded data.
+The work of a level is to analyse the binary, find a key it accepts and rewrite its check in C. There is one directory per level:
 
-**Goal**: Input starts with `00`, followed by hex triplets that decode to spell "delabere".
+| Directory | Binary   | Format        | Results of the analysis |
+| --------- | -------- | ------------- | ----------------------- |
+| `easy`    | `level1` | 32-bit x86    | `source.c`, `password`  |
+| `medium`  | `level2` | 32-bit x86    | `source.c`, `password`  |
+| `hard`    | `level3` | 64-bit x86-64 | none, the binary only   |
 
-**Security lessons**:
-- Buffer size limits (`%23s`)
-- Array bounds checking
-- Null termination guarantees
-- Loop exit conditions
+`source.c` is the check written in C and `password` holds the key.
 
----
+## Dependencies
 
-## Quick Test
+- Linux on x86-64
+- 32-bit C library (`level1`, `level2`)
+- `gcc` (to compile `source.c`)
+
+## Build and usage
+
+The binaries are provided already built. From the root of the repository, this starts the first level and waits for a key:
 
 ```bash
-# Easy challenge
 cd rev/easy
-gcc source.c -o easy && ./easy
-# Enter: __stack_check
-
-# Medium challenge  
-cd ../medium
-gcc source.c -o medium && ./medium
-# Enter: 00... (hex encoding of "delabere")
+./level1
 ```
 
----
+`rev/medium/level2` and `rev/hard/level3` start the same way.
 
-## Files
+To compile the C version of a level, for `easy` or `medium`:
 
-```
-rev/
-├── easy/
-│   └── source.c    # Simple buffer overflow demo
-└── medium/
-    └── source.c    # Complex validation with bounds checking
+```bash
+cd rev/easy
+gcc source.c -o /tmp/level1
+/tmp/level1
 ```
 
----
-
-## Security Features Demonstrated
-
-| File | Protection | Technique |
-|------|------------|-----------|
-| easy/source.c | Buffer overflow | Width-limited scanf (`%63s`) |
-| medium/source.c | Multiple protections | Bounds checks, array limits, null termination |
-
-Both programs gracefully reject malformed input without crashing.
+The compiled program asks for a key in the same way.

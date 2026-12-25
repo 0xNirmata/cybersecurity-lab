@@ -1,90 +1,43 @@
-# ft_otp — TOTP Authenticator
+# ft_otp
 
-A C implementation of Time-based One-Time Password (TOTP) following RFC 4226/6238. Generates 6-digit codes matching Google Authenticator, with AES-256-CBC encrypted key storage.
+English | [Français](README.fr.md)
 
----
+A C program that stores a hexadecimal key in an encrypted file and computes a 6-digit time-based one-time password (TOTP) from it.
 
-## Features
+## Context
 
-- **TOTP generation**: 30-second rotating 6-digit codes
-- **Encrypted storage**: Master key never stored in plaintext
-- **Standards compliant**: Matches `oathtool` reference implementation
-- **AES-256-CBC encryption**: OpenSSL-based with random IV per encrypt
+This is a project from the 42 cybersecurity piscine.
 
----
+## How it works
 
-## Usage
+`-g` reads the key file and checks that it holds at least 64 hexadecimal characters, in an even number. It encrypts that text with AES-256-CBC (OpenSSL EVP) and a random 16-byte IV. It writes the IV followed by the ciphertext to `ft_otp.key` in the current directory.
 
-```bash
-# Generate encrypted key file
-./ft_otp -g key.hex    # Reads hex key, creates ft_otp.key
+`-k` decrypts such a file and computes the code, following RFC 4226 and RFC 6238:
 
-# Generate OTP code
-./ft_otp -k ft_otp.key # Prints 6-digit code (changes every 30s)
-```
+1. Decode the hexadecimal text into bytes.
+2. Divide the Unix time by 30 and write the result as 8 big-endian bytes.
+3. Compute HMAC-SHA1 of those bytes with the key.
+4. Apply dynamic truncation and print the result modulo 1000000, on 6 digits.
 
-**Key requirements:**
-- Minimum 64 hexadecimal characters (32 bytes)
-- Even length
-- Valid hex only (0-9, a-f, A-F)
+The AES key is meant to be a digest of a string compiled into the program, but `EVP_Digest` is called without a digest algorithm. The key buffer stays uninitialised, and `-k` can fail with `decryption failed`.
 
----
+## Dependencies
 
-## Build
+- A C compiler and `make`
+- OpenSSL development files (`libcrypto`)
+- `openssl` command, to create the example key
+- `oathtool`, optional, to compute a reference code
+
+## Build and usage
 
 ```bash
-make          # Build executable
-make debug    # With AddressSanitizer + UBSan
-make clean    # Remove objects
-make fclean   # Full rebuild
-```
-
-**Dependencies:** gcc, make, OpenSSL dev headers (`libssl-dev`)
-
----
-
-## How It Works
-
-1. **-g (store)**: Reads hex key → AES-256-CBC encrypt → saves to `ft_otp.key`
-2. **-k (generate)**: Decrypts key → decodes hex → HMAC-SHA1 with time counter → dynamic truncation → 6 digits
-
-**File format:** `[IV: 16 bytes][encrypted data]`
-
----
-
-## Testing
-
-```bash
-# Generate test key
-echo "3132333435363738393031323334353637383930313233343536373839303132" > key.hex
-
-# Store and generate
+make
+openssl rand -hex 32 > key.hex
 ./ft_otp -g key.hex
-./ft_otp -k ft_otp.key     # Should match oathtool output
-
-# Verify with reference tool
-oathtool --totp "31323334..."  # Same code as ft_otp
+./ft_otp -k ft_otp.key
+oathtool --totp "$(cat key.hex)"
 ```
 
----
+The second command creates a random 32-byte key written as 64 hexadecimal characters. `-g` stores it encrypted in `ft_otp.key`, and `-k` prints the current code when decryption succeeds. `oathtool` computes a code from the same key, for comparison.
 
-## Files
-
-```
-ft_otp/
-├── Makefile
-├── include/
-│   └── ft_otp.h      # Structs & prototypes
-└── src/
-    ├── main.c        # Entry point (-g/-k dispatch)
-    ├── parsing.c     # Arg parsing + key validation
-    ├── storage.c     # AES encrypt/decrypt
-    ├── totp.c        # TOTP algorithm (HMAC + truncation)
-    └── utils.c       # Error handling
-```
-
----
-
-## Security Note
-
-The encryption key is embedded in the binary for this exercise. Production systems should use PBKDF2 to derive keys from user passwords instead.
+`make debug` rebuilds with AddressSanitizer and UndefinedBehaviorSanitizer. `make fclean` removes the `build/` directory and the binary.
