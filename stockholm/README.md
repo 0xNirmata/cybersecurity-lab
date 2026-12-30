@@ -16,7 +16,7 @@ Each file is encrypted with AES-256-CBC through OpenSSL, with a random 16-byte I
 
 With `--reverse`, the program takes the `.ft` files, reads the IV from the first 16 bytes, decrypts, and restores the original name.
 
-The AES key is the SHA-256 of a string compiled into the program. The key argument is only checked for length (16 characters or more), so it does not change the encryption: any argument that long decrypts the files.
+The AES key is the SHA-256 of the key given on the command line (16 characters or more). The same key is needed to decrypt; with another one, the file is reported as an error.
 
 ## Dependencies
 
@@ -39,13 +39,8 @@ python3 test.py
 | Option                        | Effect                                            |
 | ----------------------------- | ------------------------------------------------- |
 | `-r <key>`, `--reverse <key>` | Decrypt; the key must come right after the option |
-| `-s`, `--silent`              | Do not print the file names                       |
+| `-s`, `--silent`              | Print neither file names nor processing errors    |
 | `-h`, `--help`                | Print the usage line                              |
 | `-v`, `--version`             | Print the version                                 |
 
 `python3 test.py --clean` deletes `$HOME/infection` and everything in it. `make fclean` removes the object files and the binary.
-
-## To do
-
-- `src/Cipher.cpp:33`, `:139`: the key given on the command line is ignored. Lines 50 and 150 use a fixed password, so any key of 16 characters or more decrypts the files.
-- `src/Cipher.cpp:121-135`: the write is not checked before the original file is deleted.

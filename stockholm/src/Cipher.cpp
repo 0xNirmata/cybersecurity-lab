@@ -24,13 +24,14 @@ Cipher::Cipher(const std::vector<std::filesystem::directory_entry> &final_paths_
 				encryptFile(path, key);
 			}
 		} catch (const std::exception &e) {
-			std::cerr << "Error processing " << path.path() << ": " << e.what() << std::endl;
+			if ((option_field & OPT_SILENT) == 0) {
+				std::cerr << "Error processing " << path.path() << ": " << e.what() << std::endl;
+			}
 		}
 	}
 }
 
 void Cipher::encryptFile(const std::filesystem::directory_entry &path, const std::string &key) {
-	(void)key; // Key parameter kept for API compatibility
 	// Skip already encrypted files (idempotency check)
 	std::string current_path = path.path().string();
 	if (current_path.length() >= 3 && current_path.substr(current_path.length() - 3) == ".ft") {
@@ -46,11 +47,12 @@ void Cipher::encryptFile(const std::filesystem::directory_entry &path, const std
 	unsigned char iv[16];
 	unsigned char final_key[32];
 	
-	// Use modern key derivation - derive from key using SHA-256
-	const char *password = "ft_stockholm_secure_2026";
 	unsigned int key_len;
-	EVP_Digest((const void*)password, strlen(password), final_key, &key_len, 
-	          EVP_sha256(), NULL);
+	if (EVP_Digest(key.data(), key.length(), final_key, &key_len,
+	          EVP_sha256(), NULL) != 1) {
+		EVP_CIPHER_CTX_free(ctx);
+		throw std::runtime_error("Error: key derivation failed");
+	}
 
 	if (RAND_bytes(iv, 16) != 1) {
 		EVP_CIPHER_CTX_free(ctx);
@@ -120,6 +122,11 @@ void Cipher::encryptFile(const std::filesystem::directory_entry &path, const std
 	
 	ofile.close();
 
+	if (!ofile) {
+		fs::remove(temp_path);
+		throw std::runtime_error("Error: failed to write " + temp_path);
+	}
+
 	// Atomic rename: temp -> encrypted
 	std::string encrypted_path = current_path + this->new_ext;
 	
@@ -136,7 +143,6 @@ void Cipher::encryptFile(const std::filesystem::directory_entry &path, const std
 }
 
 void Cipher::decryptFile(const std::filesystem::directory_entry &path, const std::string &key) {
-	(void)key; // Key parameter kept for API compatibility
 	EVP_CIPHER_CTX *ctx = nullptr;
 	ctx = EVP_CIPHER_CTX_new();
 	if (ctx == nullptr) {
@@ -146,11 +152,12 @@ void Cipher::decryptFile(const std::filesystem::directory_entry &path, const std
 	unsigned char iv[16];
 	unsigned char final_key[32];
 	
-	// Derive key using SHA-256 (same as encryption)
-	const char *password = "ft_stockholm_secure_2026";
 	unsigned int key_len;
-	EVP_Digest((const void*)password, strlen(password), final_key, &key_len, 
-	          EVP_sha256(), NULL);
+	if (EVP_Digest(key.data(), key.length(), final_key, &key_len,
+	          EVP_sha256(), NULL) != 1) {
+		EVP_CIPHER_CTX_free(ctx);
+		throw std::runtime_error("Error: key derivation failed");
+	}
 
 	std::string current_path = path.path().string();
 	
@@ -232,6 +239,11 @@ void Cipher::decryptFile(const std::filesystem::directory_entry &path, const std
 	}
 	
 	ofile.close();
+
+	if (!ofile) {
+		fs::remove(temp_path);
+		throw std::runtime_error("Error: failed to write " + temp_path);
+	}
 
 	// Suppress unused variable warning
 	(void)(out_buffer_size + final_length);

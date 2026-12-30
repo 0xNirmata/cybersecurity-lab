@@ -11,15 +11,19 @@
 namespace fs = std::filesystem;
 
 Discovering::Discovering(const int &option_field) {
+	const bool silent = (option_field & OPT_SILENT) != 0;
+
 	this->getenv_result = std::getenv(this->home.c_str());
 	if (this->getenv_result == nullptr) {
-		std::cout << "Error: getenv failed ( " << this->home << " not found )"
-				  << std::endl;
+		if (!silent)
+			std::cerr << "Error: getenv failed ( " << this->home << " not found )"
+					  << std::endl;
 		exit(1);
 	}
 	this->complete_path = this->getenv_result + this->infection_folder_name;
 	if (!fs::exists(this->complete_path)) {
-		std::cerr << "folder infection not existing (" << this->complete_path << ")" << std::endl;
+		if (!silent)
+			std::cerr << "folder infection not existing (" << this->complete_path << ")" << std::endl;
 		exit(1);
 	}
 
@@ -40,7 +44,8 @@ Discovering::Discovering(const int &option_field) {
 			}
 		}
 	} catch (const std::filesystem::filesystem_error &e) {
-		std::cerr << "FileSystemError: directory not found" << std::endl;
+		if (!silent)
+			std::cerr << "FileSystemError: directory not found" << std::endl;
 		exit(1);
 	}
 }

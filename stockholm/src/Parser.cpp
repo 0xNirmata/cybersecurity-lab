@@ -4,18 +4,6 @@
 #include "Parser.hpp"
 #include "Utils.hpp"
 
-/*
- * Pourquoi ce constructeur a été réécrit
- *
- * Avant, le code posait une question par option connue ("-s est-il dans av ?",
- * "-r est-il dans av ?") avec std::find. Un argument que personne ne cherchait,
- * comme -z, n'était donc jamais examiné : le programme continuait et chiffrait
- * les fichiers comme si -z n'avait pas été tapé.
- *
- * Maintenant le sens est inversé : on parcourt av une seule fois, et chaque
- * argument doit entrer dans une catégorie. Ce qui n'entre dans aucune catégorie
- * est une erreur, et on quitte avant d'avoir touché au moindre fichier.
- */
 Parser::Parser(int ac, char **av) {
 	this->option_field = 0;
 
@@ -32,8 +20,7 @@ Parser::Parser(int ac, char **av) {
 			exit(0);
 		} else if (arg == "-s" || arg == "--silent") {
 			this->option_field |= OPT_SILENT;
-		}
-		else if (arg == "-r" || arg == "--reverse") {
+		} else if (arg == "-r" || arg == "--reverse") {
 			if (i + 1 >= ac) {
 				std::cerr << "Error: --reverse/-r requires a key argument" << std::endl;
 				exit(1);
@@ -45,12 +32,10 @@ Parser::Parser(int ac, char **av) {
 			this->option_field |= OPT_REVERSE;
 			this->key = av[++i];
 			key_set = true;
-		}
-		else if (arg[0] == '-') {
+		} else if (arg[0] == '-') {
 			std::cerr << "Error: unknown option '" << arg << "'" << std::endl;
 			exit(1);
-		}
-		else {
+		} else {
 			if (key_set) {
 				std::cerr << "Error: unexpected argument '" << arg << "'" << std::endl;
 				exit(1);
