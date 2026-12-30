@@ -1,51 +1,68 @@
 #include <cstddef>
 #include <iostream>
-#include <algorithm>
 
 #include "Parser.hpp"
 #include "Utils.hpp"
 
+/*
+ * Pourquoi ce constructeur a été réécrit
+ *
+ * Avant, le code posait une question par option connue ("-s est-il dans av ?",
+ * "-r est-il dans av ?") avec std::find. Un argument que personne ne cherchait,
+ * comme -z, n'était donc jamais examiné : le programme continuait et chiffrait
+ * les fichiers comme si -z n'avait pas été tapé.
+ *
+ * Maintenant le sens est inversé : on parcourt av une seule fois, et chaque
+ * argument doit entrer dans une catégorie. Ce qui n'entre dans aucune catégorie
+ * est une erreur, et on quitte avant d'avoir touché au moindre fichier.
+ */
 Parser::Parser(int ac, char **av) {
 	this->option_field = 0;
-	if (cmdOptionExists(av, av + ac, "--help") ||
-		cmdOptionExists(av, av + ac, "-h")) {
-		utils::usage(av[0]);
-		exit(0);
-	}
-	if (cmdOptionExists(av, av + ac, "--version") ||
-		cmdOptionExists(av, av + ac, "-v")) {
-		std::cout << "program version: " << PROGRAM_VERSION << std::endl;
-		exit(0);
-	}
-	if (cmdOptionExists(av, av + ac, "--silent") ||
-		cmdOptionExists(av, av + ac, "-s")) {
-		this->option_field |= OPT_SILENT;
-	}
-	char *raw = nullptr;
-	if (cmdOptionExists(av, av + ac, "--reverse") ||
-		cmdOptionExists(av, av + ac, "-r")) {
-		this->option_field |= OPT_REVERSE;
-		raw = (cmdOptionExists(av, av + ac, "-r"))
-			? getCmdOption(av, av + ac, "-r")
-			: getCmdOption(av, av + ac, "--reverse");
-		if (raw == nullptr) {
-			std::cerr << "Error: --reverse/-r requires a key argument" << std::endl;
-			exit(1);
+
+	bool key_set = false;
+
+	for (int i = 1; i < ac; i++) {
+		const std::string arg = av[i];
+
+		if (arg == "-h" || arg == "--help") {
+			utils::usage(av[0]);
+			exit(0);
+		} else if (arg == "-v" || arg == "--version") {
+			std::cout << "program version: " << PROGRAM_VERSION << std::endl;
+			exit(0);
+		} else if (arg == "-s" || arg == "--silent") {
+			this->option_field |= OPT_SILENT;
 		}
-		this->key = raw;
-	} else {
-		char *found = nullptr;
-		for (int i = 1; i < ac; i++) {
-			if (av[i][0] != '-') {
-				found = av[i];
-				break;
+		else if (arg == "-r" || arg == "--reverse") {
+			if (i + 1 >= ac) {
+				std::cerr << "Error: --reverse/-r requires a key argument" << std::endl;
+				exit(1);
 			}
+			if (key_set) {
+				std::cerr << "Error: key given twice" << std::endl;
+				exit(1);
+			}
+			this->option_field |= OPT_REVERSE;
+			this->key = av[++i];
+			key_set = true;
 		}
-		if (found == nullptr) {
-			std::cerr << "Error: encryption/decryption key required" << std::endl;
+		else if (arg[0] == '-') {
+			std::cerr << "Error: unknown option '" << arg << "'" << std::endl;
 			exit(1);
 		}
-		this->key = found;
+		else {
+			if (key_set) {
+				std::cerr << "Error: unexpected argument '" << arg << "'" << std::endl;
+				exit(1);
+			}
+			this->key = arg;
+			key_set = true;
+		}
+	}
+
+	if (!key_set) {
+		std::cerr << "Error: missing key" << std::endl;
+		exit(1);
 	}
 	if (this->key.length() < 16) {
 		std::cerr << "Error: key must be at least 16 characters" << std::endl;
@@ -59,19 +76,4 @@ int Parser::getOptionfield(void) const {
 
 std::string Parser::getKey(void) const {
 	return this->key;
-}
-
-char *Parser::getCmdOption(char **begin, char **end,
-						   const std::string &option) {
-	char **itr = std::find(begin, end, option);
-
-	if (itr != end && ++itr != end) {
-		return *itr;
-	}
-	return 0;
-}
-
-bool Parser::cmdOptionExists(char **begin, char **end,
-							 const std::string &option) {
-	return std::find(begin, end, option) != end;
 }
